@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家計管理</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f8f6ff;--bg3:#f0edff;
+  --text:#1a1535;--text2:#7c6fa0;--text3:#c4b8e0;
+  --border:rgba(120,80,200,0.12);--border2:rgba(120,80,200,0.28);
+  --green:#00c48c;--red:#ff4d6d;--blue:#6c63ff;
+  --pink:#ff6bae;--yellow:#ffce00;--orange:#ff8c42;
+  --purple:#9b5de5;--teal:#00b4d8;
+  --r-md:14px;--r-lg:20px;--r-xl:28px;
+  --shadow:0 4px 20px rgba(108,99,255,0.12);
+  --shadow-lg:0 8px 32px rgba(108,99,255,0.18);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1535;--bg2:#221e44;--bg3:#2a2558;
+  --text:#f5f0ff;--text2:#a99cc8;--text3:#5a5080;
+  --border:rgba(150,120,255,0.15);--border2:rgba(150,120,255,0.35);
+  --shadow:0 4px 20px rgba(0,0,0,0.35);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.45);
+}}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;
+  background:var(--bg3);
+  background-image:radial-gradient(ellipse at 20% 20%,rgba(108,99,255,0.08) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 80%,rgba(255,107,174,0.08) 0%,transparent 60%);
+  color:var(--text);min-height:100vh;padding:1.5rem 1rem
+}
+.wrap{max-width:760px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.app-title{
+  font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-0.5px
+}
+.icon-btn{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;border-radius:99px;padding:8px 18px;font-size:13px;cursor:pointer;
+  color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(108,99,255,0.35);
+  transition:transform .12s,box-shadow .12s
+}
+.icon-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(108,99,255,0.45)}
+.icon-btn:active{transform:translateY(0)}
+.mbar{display:flex;align-items:center;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.chip{
+  display:flex;align-items:center;gap:6px;padding:7px 14px;
+  border-radius:99px;border:2px solid var(--border2);
+  background:var(--bg);cursor:pointer;font-size:13px;font-weight:600;
+  color:var(--text2);white-space:nowrap;user-select:none;
+  transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,0.06)
+}
+.chip:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,0.1)}
+.chip.all-on{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;border-color:transparent;
+  box-shadow:0 4px 14px rgba(108,99,255,0.4)
+}
+.chip.m-on{color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,0.2)}
+.av-sm{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;flex-shrink:0}
+.add-m{
+  padding:7px 14px;border-radius:99px;border:2px dashed var(--border2);
+  background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);
+  transition:all .15s
+}
+.add-m:hover{color:var(--blue);border-color:var(--blue);background:rgba(108,99,255,0.06)}
+.tabs{
+  display:flex;gap:6px;padding:6px;background:var(--bg);
+  border-radius:var(--r-xl);margin-bottom:1.75rem;
+  border:2px solid var(--border);box-shadow:var(--shadow)
+}
+.tab{
+  flex:1;padding:10px;border:none;background:transparent;
+  border-radius:var(--r-lg);font-size:13px;font-weight:600;cursor:pointer;color:var(--text2);
+  transition:all .15s
+}
+.tab:hover{color:var(--blue);background:var(--bg2)}
+.tab.on{
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;box-shadow:0 4px 14px rgba(108,99,255,0.35)
+}
+.panel{display:none}.panel.on{display:block}
+
+/* metrics */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:1.5rem}
+.metric{
+  border-radius:var(--r-lg);padding:1.1rem 1.25rem;
+  position:relative;overflow:hidden;
+  box-shadow:var(--shadow)
+}
+.metric:nth-child(1){background:linear-gradient(135deg,#6c63ff,#a855f7)}
+.metric:nth-child(2){background:linear-gradient(135deg,#00c48c,#00b4d8)}
+.metric:nth-child(3){background:linear-gradient(135deg,#ff4d6d,#ff8c42)}
+.metric:nth-child(4){background:linear-gradient(135deg,#ffce00,#ff8c42)}
+.metric::after{
+  content:'';position:absolute;top:-20px;right:-20px;
+  width:80px;height:80px;border-radius:50%;
+  background:rgba(255,255,255,0.15)
+}
+.mlabel{font-size:11px;color:rgba(255,255,255,0.8);margin-bottom:6px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.mval{font-size:22px;font-weight:800;color:#fff}
+.pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--text)}
+
+/* card */
+.card{
+  background:var(--bg);border:2px solid var(--border);
+  border-radius:var(--r-xl);padding:1.5rem;margin-bottom:14px;
+  box-shadow:var(--shadow)
+}
+.sec{
+  font-size:12px;font-weight:800;color:var(--text2);margin-bottom:14px;
+  text-transform:uppercase;letter-spacing:.08em;
+  display:flex;align-items:center;gap:6px
+}
+.sec::before{content:'';width:4px;height:14px;border-radius:99px;background:linear-gradient(to bottom,var(--blue),var(--purple));display:inline-block}
+
+/* bar */
+.bwrap{height:10px;background:var(--bg2);border-radius:99px;overflow:hidden;margin-bottom:12px;display:flex;gap:3px;padding:2px}
+.bseg{height:100%;border-radius:99px;transition:width .3s ease}
+.bleg{display:flex;flex-wrap:wrap;gap:8px 16px}
+.leg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* rows */
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:2px dashed var(--border)}
+.row:last-child{border-bottom:none}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;flex-shrink:0}
+.badge.danger{background:linear-gradient(135deg,#ff4d6d,#ff8c42);color:#fff;box-shadow:0 2px 8px rgba(255,77,109,0.3)}
+.badge.warning{background:linear-gradient(135deg,#ffce00,#ff8c42);color:#fff;box-shadow:0 2px 8px rgba(255,206,0,0.3)}
+
+/* category card */
+.cat-card{
+  background:var(--bg);border:2px solid var(--border);
+  border-radius:var(--r-xl);margin-bottom:14px;
+  transition:box-shadow .15s,opacity .15s,transform .15s;
+  box-shadow:var(--shadow)
+}
+.cat-card:hover{box-shadow:var(--shadow-lg)}
+.cat-card.dragging{opacity:.4;transform:scale(.98)}
+.cat-card.drag-over{box-shadow:0 0 0 3px var(--blue),var(--shadow-lg)}
+.cat-inner{padding:1.5rem}
+.cat-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cat-t{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px}
+.cicon{
+  width:34px;height:34px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.12)
+}
+.drag-handle{cursor:grab;color:var(--text3);font-size:18px;padding:2px 6px;user-select:none;touch-action:none;line-height:1;transition:color .12s}
+.drag-handle:hover{color:var(--blue)}
+.drag-handle:active{cursor:grabbing}
+.cat-actions{display:flex;align-items:center;gap:8px}
+.add-btn{
+  font-size:12px;padding:6px 14px;
+  border:2px solid var(--border2);border-radius:99px;
+  background:transparent;cursor:pointer;color:var(--blue);font-weight:700;
+  transition:all .15s
+}
+.add-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 14px rgba(108,99,255,0.3)}
+
+/* item card */
+.icard{border:2px solid var(--border);border-radius:var(--r-lg);margin-bottom:8px;overflow:hidden;transition:box-shadow .12s}
+.icard:last-child{margin-bottom:0}
+.icard:hover{box-shadow:0 4px 16px rgba(108,99,255,0.1)}
+.icard-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;background:var(--bg);transition:background .12s}
+.icard-head:hover{background:var(--bg2)}
+.icard-body{padding:0 16px 14px;background:var(--bg2);border-top:2px dashed var(--border)}
+.icard-body.hidden{display:none}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px 16px;margin-top:10px}
+.detail-item{font-size:12px}
+.detail-label{color:var(--text2);margin-bottom:2px;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.detail-val{font-weight:600;color:var(--text)}
+.del{
+  background:none;border:none;cursor:pointer;
+  color:var(--text3);font-size:18px;padding:2px 4px;line-height:1;
+  border-radius:50%;transition:all .12s;width:24px;height:24px;display:flex;align-items:center;justify-content:center
+}
+.del:hover{color:#fff;background:var(--red);box-shadow:0 2px 8px rgba(255,77,109,0.3)}
+.empty{font-size:13px;color:var(--text3);text-align:center;padding:22px 0;font-weight:500}
+
+/* pill */
+.pill{
+  font-size:10px;padding:3px 8px;border-radius:99px;
+  font-weight:700;flex-shrink:0;white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1)
+}
+
+/* member grid */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px;margin-bottom:1.5rem}
+.mcard{
+  background:var(--bg);border:2px solid var(--border);
+  border-radius:var(--r-lg);padding:1.1rem;cursor:pointer;
+  transition:all .15s;box-shadow:var(--shadow)
+}
+.mcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--border2)}
+.mc-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.av-lg{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;flex-shrink:0;
+  box-shadow:0 3px 10px rgba(0,0,0,0.15)
+}
+.mc-bar{height:5px;background:var(--bg2);border-radius:99px;overflow:hidden;display:flex;margin-top:8px;gap:2px}
+
+/* overlay / modal */
+.overlay{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(26,21,53,0.6);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-start;justify-content:center;
+  z-index:100;overflow-y:auto;padding:2rem 1rem
+}
+.modal{
+  background:var(--bg);border-radius:var(--r-xl);padding:1.75rem;
+  width:480px;max-width:100%;border:2px solid var(--border2);
+  margin:auto;box-shadow:0 24px 64px rgba(0,0,0,0.2)
+}
+.mtitle{font-size:17px;font-weight:800;margin-bottom:1.5rem;color:var(--text)}
+.field{margin-bottom:12px}
+.field label{font-size:11px;color:var(--text2);display:block;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select,.field textarea{
+  width:100%;padding:10px 12px;border:2px solid var(--border2);
+  border-radius:var(--r-md);background:var(--bg2);color:var(--text);
+  font-size:13px;outline:none;font-family:inherit;font-weight:500;
+  transition:border-color .15s,box-shadow .15s
+}
+.field textarea{resize:vertical;min-height:60px}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--blue);box-shadow:0 0 0 4px rgba(108,99,255,0.15)
+}
+.frow{display:flex;gap:10px}.frow .field{flex:1;min-width:0}
+.fsep{
+  font-size:11px;font-weight:800;color:var(--blue);
+  text-transform:uppercase;letter-spacing:.07em;
+  margin:16px 0 10px;padding-bottom:8px;
+  border-bottom:2px dashed var(--border2)
+}
+.actions{display:flex;gap:10px;margin-top:1.5rem;justify-content:flex-end}
+.btn-c{
+  padding:10px 16px;border:2px solid var(--border2);border-radius:99px;
+  background:transparent;cursor:pointer;font-size:13px;color:var(--text2);font-weight:600;
+  transition:all .15s
+}
+.btn-c:hover{background:var(--bg2);color:var(--text)}
+.btn-s{
+  padding:10px 22px;border:none;border-radius:99px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;cursor:pointer;font-size:13px;font-weight:700;
+  box-shadow:0 4px 14px rgba(108,99,255,0.4);
+  transition:transform .12s,box-shadow .12s
+}
+.btn-s:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(108,99,255,0.5)}
+.btn-d{
+  padding:10px 16px;border:none;border-radius:99px;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  color:#fff;cursor:pointer;font-size:13px;font-weight:700;margin-right:auto;
+  box-shadow:0 4px 14px rgba(255,77,109,0.4);
+  transition:transform .12s
+}
+.btn-d:hover{transform:translateY(-2px)}
+
+/* color picker */
+.cpick{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.copt{
+  width:28px;height:28px;border-radius:50%;border:3px solid transparent;
+  cursor:pointer;transition:transform .12s,box-shadow .12s
+}
+.copt:hover{transform:scale(1.2)}
+.copt.sel{border-color:var(--text);transform:scale(1.25);box-shadow:0 3px 10px rgba(0,0,0,0.2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="app-title">💰 家計管理</div>
+    <button class="icon-btn" onclick="openMM()">＋ メンバー</button>
+  </div>
+  <div class="mbar" id="mbar"></div>
+  <div class="tabs">
+    <button class="tab on"  onclick="ST('d')">📊 概要</button>
+    <button class="tab"     onclick="ST('a')">💼 資産</button>
+    <button class="tab"     onclick="ST('n')">🔔 通知</button>
+  </div>
+  <div id="pd" class="panel on"></div>
+  <div id="pa" class="panel"></div>
+  <div id="pn" class="panel"></div>
+</div>
+
+<!-- item modal -->
+<div id="imod" style="display:none">
+  <div class="overlay" onclick="CM('imod')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="mtitle">✨ アイテムを追加</div>
+      <div class="frow">
+        <div class="field"><label>メンバー</label><select id="im-member"></select></div>
+        <div class="field"><label>カテゴリ</label>
+          <select id="im-type" onchange="switchFields()">
+            <option value="deposit">🏦 預金・現金</option>
+            <option value="investment">📈 投資</option>
+            <option value="insurance">🛡️ 保険</option>
+            <option value="loan">🏠 ローン</option>
+            <option value="tax">📋 税金</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>名称・メモ</label><input id="im-name" placeholder="管理用の名称"></div>
+      <div id="f-deposit" class="cat-fields">
+        <div class="fsep">🏦 銀行口座情報</div>
+        <div class="frow">
+          <div class="field"><label>銀行名</label><input id="d-bank" placeholder="三菱UFJ銀行"></div>
+          <div class="field"><label>支店名</label><input id="d-branch" placeholder="渋谷支店"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>種別</label>
+            <select id="d-kind"><option value="普通">普通預金</option><option value="当座">当座預金</option><option value="定期">定期預金</option><option value="貯蓄">貯蓄預金</option><option value="現金">現金</option></select>
+          </div>
+          <div class="field"><label>口座番号</label><input id="d-num" placeholder="1234567"></div>
+        </div>
+        <div class="field"><label>残高（円）</label><input id="d-amount" type="number" placeholder="1500000"></div>
+      </div>
+      <div id="f-investment" class="cat-fields" style="display:none">
+        <div class="fsep">📈 投資情報</div>
+        <div class="frow">
+          <div class="field"><label>証券会社・口座種別</label><input id="inv-co" placeholder="SBI証券 / NISA"></div>
+          <div class="field"><label>商品名</label><input id="inv-prod" placeholder="eMAXIS Slim 全世界株式"></div>
+        </div>
+        <div class="field"><label>評価額（円）</label><input id="inv-amount" type="number" placeholder="1200000"></div>
+      </div>
+      <div id="f-insurance" class="cat-fields" style="display:none">
+        <div class="fsep">🛡️ 保険情報</div>
+        <div class="frow">
+          <div class="field"><label>保険会社</label><input id="ins-co" placeholder="住友生命"></div>
+          <div class="field"><label>保険商品名</label><input id="ins-prod" placeholder="総合医療保険"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>証券番号</label><input id="ins-num" placeholder="AB-1234567"></div>
+          <div class="field"><label>種別</label>
+            <select id="ins-kind"><option value="生命">生命保険</option><option value="医療">医療保険</option><option value="がん">がん保険</option><option value="自動車">自動車保険</option><option value="火災">火災保険</option><option value="学資">学資保険</option><option value="年金">個人年金</option><option value="その他">その他</option></select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>保険料（円）</label><input id="ins-amount" type="number" placeholder="18000"></div>
+          <div class="field"><label>支払周期</label>
+            <select id="ins-cycle"><option value="月払い">月払い</option><option value="年払い">年払い</option><option value="半年払い">半年払い</option><option value="一時払い">一時払い</option></select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>次回支払日</label><input id="ins-due" type="date"></div>
+          <div class="field"><label>満期日</label><input id="ins-maturity" type="date"></div>
+        </div>
+        <div class="field"><label>保障内容メモ</label><textarea id="ins-note" placeholder="死亡保障1000万、入院日額5000円など"></textarea></div>
+      </div>
+      <div id="f-loan" class="cat-fields" style="display:none">
+        <div class="fsep">🏠 ローン情報</div>
+        <div class="frow">
+          <div class="field"><label>金融機関</label><input id="ln-co" placeholder="三井住友銀行"></div>
+          <div class="field"><label>種別</label>
+            <select id="ln-kind"><option value="住宅">住宅ローン</option><option value="自動車">自動車ローン</option><option value="教育">教育ローン</option><option value="カード">カードローン</option><option value="その他">その他</option></select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>月々の返済額（円）</label><input id="ln-amount" type="number" placeholder="125000"></div>
+          <div class="field"><label>残高（円）</label><input id="ln-balance" type="number" placeholder="25000000"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>金利（%）</label><input id="ln-rate" type="number" step="0.01" placeholder="0.475"></div>
+          <div class="field"><label>次回支払日</label><input id="ln-due" type="date"></div>
+        </div>
+        <div class="field"><label>完済予定日</label><input id="ln-end" type="date"></div>
+      </div>
+      <div id="f-tax" class="cat-fields" style="display:none">
+        <div class="fsep">📋 税金情報</div>
+        <div class="frow">
+          <div class="field"><label>税金の種類</label>
+            <select id="tx-kind"><option value="固定資産税">固定資産税</option><option value="自動車税">自動車税</option><option value="住民税">住民税</option><option value="所得税">所得税</option><option value="相続税">相続税</option><option value="贈与税">贈与税</option><option value="その他">その他</option></select>
+          </div>
+          <div class="field"><label>期別</label><input id="tx-period" placeholder="第1期、一括など"></div>
+        </div>
+        <div class="frow">
+          <div class="field"><label>納付額（円）</label><input id="tx-amount" type="number" placeholder="75000"></div>
+          <div class="field"><label>納付期限</label><input id="tx-due" type="date"></div>
+        </div>
+        <div class="field"><label>対象・備考</label><input id="tx-note" placeholder="〇〇市 土地・建物、車種名など"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-c" onclick="CM('imod')">キャンセル</button>
+        <button class="btn-s" onclick="saveItem()">💾 保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- member modal -->
+<div id="mmod" style="display:none">
+  <div class="overlay" onclick="CM('mmod')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="mtitle" id="mm-ttl">👤 メンバーを追加</div>
+      <div class="field"><label>名前</label><input id="mm-n" placeholder="例：お父さん"></div>
+      <div class="field"><label>アイコン色</label><div class="cpick" id="cpick"></div></div>
+      <div id="mm-del-info" style="display:none;font-size:12px;color:var(--text3);margin-top:6px;font-weight:500">⚠️ 削除するとすべてのアイテムも削除されます</div>
+      <div class="actions" id="mm-act"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS={
+  deposit:    {label:'預金・現金',icon:'🏦',color:'#00c48c',sign:1},
+  investment: {label:'投資',      icon:'📈',color:'#6c63ff',sign:1},
+  insurance:  {label:'保険',      icon:'🛡️', color:'#ff6bae',sign:-1},
+  loan:       {label:'ローン',    icon:'🏠',color:'#ff8c42',sign:-1},
+  tax:        {label:'税金',      icon:'📋',color:'#ffce00',sign:-1}
+};
+const COLORS=['#6c63ff','#00c48c','#ff6bae','#ff8c42','#9b5de5','#ffce00','#ff4d6d','#00b4d8','#f72585','#3a86ff'];
+const DEFAULT_ORDER=['deposit','investment','insurance','loan','tax'];
+
+let S={members:[],items:[],nM:1,nI:1,catOrder:[...DEFAULT_ORDER]};
+let aM='all',editMId=null,selCol=COLORS[0];
+
+function sv(){try{localStorage.setItem('kakeibo_v3',JSON.stringify(S))}catch(e){}}
+function ld(){try{const d=localStorage.getItem('kakeibo_v3');if(d){S=JSON.parse(d);if(!S.catOrder)S.catOrder=[...DEFAULT_ORDER]}}catch(e){}}
+function fmt(n){return new Intl.NumberFormat('ja-JP').format(Math.round(n))+'円'}
+function fmtDate(s){if(!s)return'—';const d=new Date(s);return`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`}
+function mb(id){return S.members.find(m=>m.id===id)}
+function ini(n){return n.slice(0,2)}
+function fi(){return aM==='all'?S.items:S.items.filter(i=>i.memberId===aM)}
+
+function pill(m){
+  if(!m)return'';
+  return`<span class="pill" style="background:${m.color};color:#fff">${m.name}</span>`;
+}
+
+function itemAmount(i){
+  if(i.type==='deposit')   return+(i.extra?.amount||0);
+  if(i.type==='investment')return+(i.extra?.amount||0);
+  if(i.type==='insurance') return-(+(i.extra?.amount||0));
+  if(i.type==='loan')      return-(+(i.extra?.balance||i.extra?.amount||0));
+  if(i.type==='tax')       return-(+(i.extra?.amount||0));
+  return 0;
+}
+function itemDue(i){
+  if(i.type==='insurance')return i.extra?.due||null;
+  if(i.type==='loan')     return i.extra?.due||null;
+  if(i.type==='tax')      return i.extra?.due||null;
+  return null;
+}
+
+function alertsOf(items){
+  const now=new Date();now.setHours(0,0,0,0);
+  return(items||fi()).map(i=>{
+    const due=itemDue(i);if(!due)return null;
+    const d=new Date(due);d.setHours(0,0,0,0);
+    return{...i,diff:Math.round((d-now)/86400000)};
+  }).filter(x=>x&&x.diff>=-7&&x.diff<=60).sort((a,b)=>a.diff-b.diff);
+}
+function up30(){
+  const now=new Date();now.setHours(0,0,0,0);
+  return fi().map(i=>{
+    const due=itemDue(i);if(!due)return null;
+    const d=new Date(due);d.setHours(0,0,0,0);
+    const diff=Math.round((d-now)/86400000);
+    return diff>=0&&diff<=30?{...i,diff}:null;
+  }).filter(Boolean).sort((a,b)=>a.diff-b.diff);
+}
+
+function rMbar(){
+  const al=alertsOf(S.items).length;
+  document.getElementById('mbar').innerHTML=
+    `<div class="chip ${aM==='all'?'all-on':''}" onclick="setM('all')">🌟 全員${al>0?` <span style="background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">${al}</span>`:''}</div>`+
+    S.members.map(m=>{
+      const a2=alertsOf(S.items.filter(i=>i.memberId===m.id)).length;
+      return`<div class="chip ${aM===m.id?'m-on':''}" style="${aM===m.id?`background:linear-gradient(135deg,${m.color},${m.color}cc);border-color:transparent`:''}" onclick="setM(${m.id})" ondblclick="openMM(${m.id})">
+        <div class="av-sm" style="background:${m.color};color:#fff">${ini(m.name)}</div>${m.name}
+        ${a2>0?`<span style="background:var(--red);color:#fff;font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">${a2}</span>`:''}
+      </div>`;
+    }).join('')+
+    `<button class="add-m" onclick="openMM()">＋ メンバー追加</button>`;
+}
+function setM(id){aM=id;rMbar();render()}
+
+function rD(){
+  const items=fi();
+  const assets=items.filter(i=>['deposit','investment'].includes(i.type)).reduce((s,i)=>s+itemAmount(i),0);
+  const liab=items.filter(i=>['insurance','loan','tax'].includes(i.type)).reduce((s,i)=>s+Math.abs(itemAmount(i)),0);
+  const net=items.reduce((s,i)=>s+itemAmount(i),0);
+  const ac=alertsOf(items).length;
+  const tots={};Object.keys(CATS).forEach(k=>{tots[k]=items.filter(i=>i.type===k).reduce((s,i)=>s+Math.abs(itemAmount(i)),0)});
+  const tot=Object.values(tots).reduce((s,v)=>s+v,0)||1;
+  const u=up30();
+  let msec='';
+  if(aM==='all'&&S.members.length>0){
+    msec=`<div class="card"><div class="sec">メンバー別純資産</div><div class="mgrid">${
+      S.members.map(m=>{
+        const mi=S.items.filter(i=>i.memberId===m.id);
+        const mn=mi.reduce((s,i)=>s+itemAmount(i),0);
+        const ma=mi.filter(i=>['deposit','investment'].includes(i.type)).reduce((s,i)=>s+itemAmount(i),0);
+        const ml=mi.filter(i=>['insurance','loan','tax'].includes(i.type)).reduce((s,i)=>s+Math.abs(itemAmount(i)),0);
+        return`<div class="mcard" onclick="setM(${m.id})">
+          <div class="mc-hd">
+            <div class="av-lg" style="background:${m.color};color:#fff">${ini(m.name)}</div>
+            <div><div style="font-size:14px;font-weight:700">${m.name}</div><div style="font-size:11px;color:var(--text2);font-weight:500">${mi.length}件</div></div>
+          </div>
+          <div style="font-size:17px;font-weight:800;color:${mn>=0?'var(--green)':'var(--red)'}">${mn<0?'−':''}${fmt(Math.abs(mn))}</div>
+          <div style="font-size:11px;color:var(--text2);margin:3px 0 8px;font-weight:500">資産 ${fmt(ma)} / 負債 ${fmt(ml)}</div>
+          <div class="mc-bar"><div style="flex:${ma||0};background:${m.color}"></div><div style="flex:${ml||0};background:var(--red)"></div></div>
+        </div>`;
+      }).join('')
+    }</div></div>`;
+  }
+  document.getElementById('pd').innerHTML=`
+    <div class="metrics">
+      <div class="metric"><div class="mlabel">💎 純資産</div><div class="mval">${net<0?'−':''}${fmt(Math.abs(net))}</div></div>
+      <div class="metric"><div class="mlabel">✨ 総資産</div><div class="mval">${fmt(assets)}</div></div>
+      <div class="metric"><div class="mlabel">💸 総負債</div><div class="mval">${fmt(liab)}</div></div>
+      <div class="metric"><div class="mlabel">🔔 通知件数</div><div class="mval">${ac}件</div></div>
+    </div>
+    ${msec}
+    <div class="card">
+      <div class="sec">資産内訳</div>
+      <div class="bwrap">${Object.keys(CATS).map(k=>`<div class="bseg" style="width:${Math.round(tots[k]/tot*100)}%;background:${CATS[k].color}"></div>`).join('')}</div>
+      <div class="bleg">${Object.keys(CATS).map(k=>`<div class="leg"><div class="dot" style="background:${CATS[k].color}"></div>${CATS[k].icon} ${CATS[k].label} <strong style="color:var(--text)">${fmt(tots[k])}</strong></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="sec">今後30日の支払い</div>
+      ${u.length===0?'<div class="empty">🎉 支払い予定はありません</div>':u.map(i=>{
+        const due=itemDue(i);
+        return`<div class="row">
+          <div>
+            <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${pill(mb(i.memberId))}${itemSubtitle(i)}</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:3px;font-weight:500">${CATS[i.type].icon} ${CATS[i.type].label} · ${due}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:14px;font-weight:700">${fmt(Math.abs(itemAmount(i)))}</span>
+            <span class="badge ${i.diff<=7?'danger':'warning'}">${i.diff===0?'本日':i.diff+'日後'}</span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function itemSubtitle(i){
+  const e=i.extra||{};
+  if(i.type==='deposit')   return[e.bank,e.branch,e.kind&&e.kind+'預金',i.name].filter(Boolean).join(' ');
+  if(i.type==='investment')return[e.company,e.product,i.name].filter(Boolean).join(' · ');
+  if(i.type==='insurance') return[e.kind&&`[${e.kind}]`,e.company,e.product||i.name].filter(Boolean).join(' ');
+  if(i.type==='loan')      return[e.kind&&`[${e.kind}]`,e.company||i.name].filter(Boolean).join(' ');
+  if(i.type==='tax')       return[e.kind,e.period,i.name].filter(Boolean).join(' ');
+  return i.name;
+}
+
+function detailRows(i){
+  const e=i.extra||{};
+  if(i.type==='deposit')return[
+    {l:'銀行名',v:e.bank||'—'},{l:'支店名',v:e.branch||'—'},
+    {l:'種別',v:e.kind?e.kind+'預金':'—'},{l:'口座番号',v:e.number||'—'},
+    {l:'残高',v:fmt(+e.amount||0)},{l:'メモ',v:i.name||'—'}
+  ];
+  if(i.type==='investment')return[
+    {l:'証券会社・種別',v:e.company||'—'},{l:'商品名',v:e.product||'—'},
+    {l:'評価額',v:fmt(+e.amount||0)},{l:'メモ',v:i.name||'—'}
+  ];
+  if(i.type==='insurance')return[
+    {l:'保険会社',v:e.company||'—'},{l:'商品名',v:e.product||'—'},
+    {l:'証券番号',v:e.number||'—'},{l:'種別',v:e.kind||'—'},
+    {l:'保険料',v:`${fmt(+e.amount||0)} / ${e.cycle||'—'}`},{l:'次回支払',v:fmtDate(e.due)},
+    {l:'満期日',v:fmtDate(e.maturity)},{l:'保障内容',v:e.note||'—'}
+  ];
+  if(i.type==='loan')return[
+    {l:'金融機関',v:e.company||'—'},{l:'種別',v:e.kind?e.kind+'ローン':'—'},
+    {l:'月々返済額',v:fmt(+e.amount||0)},{l:'残高',v:fmt(+e.balance||0)},
+    {l:'金利',v:e.rate?e.rate+'%':'—'},{l:'次回支払',v:fmtDate(e.due)},
+    {l:'完済予定',v:fmtDate(e.end)},{l:'メモ',v:i.name||'—'}
+  ];
+  if(i.type==='tax')return[
+    {l:'税金の種類',v:e.kind||'—'},{l:'期別',v:e.period||'—'},
+    {l:'納付額',v:fmt(+e.amount||0)},{l:'納付期限',v:fmtDate(e.due)},
+    {l:'対象・備考',v:e.note||'—'},{l:'メモ',v:i.name||'—'}
+  ];
+  return[];
+}
+
+/* ---- assets with drag-and-drop ---- */
+let dragSrcKey=null;
+
+function rA(){
+  const items=fi();
+  const container=document.getElementById('pa');
+  container.innerHTML=S.catOrder.map(k=>{
+    const c=CATS[k];
+    const ci=items.filter(i=>i.type===k);
+    const tot=ci.reduce((s,i)=>s+Math.abs(itemAmount(i)),0);
+    return`<div class="cat-card" data-key="${k}" draggable="true">
+      <div class="cat-inner">
+        <div class="cat-hd">
+          <div class="cat-t">
+            <span class="drag-handle" title="ドラッグして並べ替え">⠿</span>
+            <div class="cicon" style="background:${c.color}">${c.icon}</div>
+            ${c.label}
+            <span style="font-size:12px;color:var(--text2);font-weight:600;background:var(--bg2);padding:2px 8px;border-radius:99px">${ci.length}件</span>
+          </div>
+          <div class="cat-actions">
+            <button class="add-btn" onclick="openIM('${k}')">＋ 追加</button>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:12px;font-weight:600">合計: <strong style="color:${c.color};font-size:15px">${fmt(tot)}</strong></div>
+        ${ci.length===0?'<div class="empty">まだ登録がありません 🌱</div>':ci.map(i=>{
+          const am=Math.abs(itemAmount(i));
+          const dr=detailRows(i);
+          const due=itemDue(i);
+          let dueBadge='';
+          if(due){
+            const now=new Date();now.setHours(0,0,0,0);
+            const d=new Date(due);d.setHours(0,0,0,0);
+            const diff=Math.round((d-now)/86400000);
+            if(diff>=-7&&diff<=60){
+              const lv=diff<=7?'danger':'warning';
+              const lb=diff<0?`${Math.abs(diff)}日超過`:diff===0?'本日':`${diff}日後`;
+              dueBadge=`<span class="badge ${lv}" style="font-size:10px">${lb}</span>`;
+            }
+          }
+          return`<div class="icard">
+            <div class="icard-head" onclick="toggleCard(this)">
+              <div style="display:flex;align-items:center;gap:7px;flex:1;min-width:0;flex-wrap:wrap">
+                ${pill(mb(i.memberId))}
+                <span style="font-size:13px;font-weight:600">${itemSubtitle(i)}</span>
+                ${dueBadge}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+                <span style="font-size:14px;font-weight:800;color:${c.sign>0?'var(--green)':'var(--red)'}">${fmt(am)}</span>
+                <button class="del" onclick="event.stopPropagation();delItem(${i.id})">×</button>
+                <span style="font-size:12px;color:var(--text3)">▾</span>
+              </div>
+            </div>
+            <div class="icard-body hidden">
+              <div class="detail-grid">${dr.map(r=>`<div class="detail-item"><div class="detail-label">${r.l}</div><div class="detail-val">${r.v}</div></div>`).join('')}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  /* attach drag events */
+  container.querySelectorAll('.cat-card').forEach(card=>{
+    card.addEventListener('dragstart',e=>{
+      if(!e.target.closest('.drag-handle')){e.preventDefault();return}
+      dragSrcKey=card.dataset.key;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+    });
+    card.addEventListener('dragend',()=>{
+      card.classList.remove('dragging');
+      container.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('drag-over'));
+    });
+    card.addEventListener('dragover',e=>{
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      if(dragSrcKey&&card.dataset.key!==dragSrcKey){
+        container.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('drag-over'));
+        card.classList.add('drag-over');
+      }
+    });
+    card.addEventListener('dragleave',()=>card.classList.remove('drag-over'));
+    card.addEventListener('drop',e=>{
+      e.preventDefault();
+      const targetKey=card.dataset.key;
+      if(!dragSrcKey||dragSrcKey===targetKey)return;
+      const order=S.catOrder;
+      const from=order.indexOf(dragSrcKey);
+      const to=order.indexOf(targetKey);
+      order.splice(from,1);
+      order.splice(to,0,dragSrcKey);
+      dragSrcKey=null;
+      sv();rA();
+    });
+  });
+
+  initTouchDrag(container);
+}
+
+function initTouchDrag(container){
+  let touchSrcKey=null,ghost=null,lastOver=null;
+  container.querySelectorAll('.drag-handle').forEach(handle=>{
+    handle.addEventListener('touchstart',e=>{
+      const card=handle.closest('.cat-card');
+      touchSrcKey=card.dataset.key;
+      card.classList.add('dragging');
+      const r=card.getBoundingClientRect();
+      ghost=card.cloneNode(true);
+      ghost.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;opacity:.7;pointer-events:none;z-index:999;border-radius:var(--r-xl)`;
+      document.body.appendChild(ghost);
+      e.preventDefault();
+    },{passive:false});
+  });
+  document.addEventListener('touchmove',e=>{
+    if(!touchSrcKey||!ghost)return;
+    e.preventDefault();
+    const t=e.touches[0];
+    ghost.style.left=t.clientX-ghost.offsetWidth/2+'px';
+    ghost.style.top=t.clientY-30+'px';
+    const el=document.elementFromPoint(t.clientX,t.clientY);
+    const overCard=el?.closest('.cat-card');
+    if(overCard&&overCard.dataset.key!==touchSrcKey){
+      if(lastOver!==overCard){
+        container.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('drag-over'));
+        overCard.classList.add('drag-over');
+        lastOver=overCard;
+      }
+    }
+  },{passive:false});
+  document.addEventListener('touchend',()=>{
+    if(!touchSrcKey)return;
+    if(lastOver&&lastOver.dataset.key!==touchSrcKey){
+      const order=S.catOrder;
+      const from=order.indexOf(touchSrcKey);
+      const to=order.indexOf(lastOver.dataset.key);
+      order.splice(from,1);order.splice(to,0,touchSrcKey);
+      sv();
+    }
+    if(ghost){ghost.remove();ghost=null}
+    container.querySelectorAll('.cat-card').forEach(c=>{c.classList.remove('dragging','drag-over')});
+    touchSrcKey=null;lastOver=null;
+    rA();
+  });
+}
+
+function toggleCard(head){
+  const body=head.nextElementSibling;
+  const arr=head.querySelector('span:last-child');
+  body.classList.toggle('hidden');
+  arr.textContent=body.classList.contains('hidden')?'▾':'▴';
+}
+
+function rN(){
+  const al=alertsOf(fi());
+  document.getElementById('pn').innerHTML=`<div class="card">
+    <div class="sec">支払いアラート（60日以内）</div>
+    ${al.length===0?'<div class="empty">🎉 現在アラートはありません！</div>':al.map(i=>{
+      const lv=i.diff<=7?'danger':'warning';
+      const lb=i.diff<0?`${Math.abs(i.diff)}日超過`:i.diff===0?'本日':`${i.diff}日後`;
+      const due=itemDue(i);
+      return`<div class="row">
+        <div>
+          <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${pill(mb(i.memberId))}${itemSubtitle(i)}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:3px;font-weight:500">${CATS[i.type].icon} ${CATS[i.type].label} · ${due} · ${fmt(Math.abs(itemAmount(i)))}</div>
+        </div>
+        <span class="badge ${lv}">${lb}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function render(){rD();rA();rN()}
+function renderAll(){rMbar();render()}
+
+function ST(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',['d','a','n'][i]===t));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p'+t).classList.add('on');
+}
+
+function switchFields(){
+  const type=document.getElementById('im-type').value;
+  document.querySelectorAll('.cat-fields').forEach(el=>el.style.display='none');
+  document.getElementById('f-'+type).style.display='block';
+}
+function openIM(type){
+  if(S.members.length===0){alert('先にメンバーを追加してください');openMM();return}
+  const sel=document.getElementById('im-member');
+  sel.innerHTML=S.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  if(aM!=='all')sel.value=aM;
+  document.getElementById('im-type').value=type||'deposit';
+  document.getElementById('im-name').value='';
+  document.querySelectorAll('#imod input,#imod textarea,#imod select').forEach(el=>{
+    if(el.id==='im-member'||el.id==='im-type')return;
+    if(el.tagName==='SELECT')el.selectedIndex=0;else el.value='';
+  });
+  switchFields();
+  document.getElementById('imod').style.display='flex';
+}
+function g(id){return document.getElementById(id)?.value?.trim()||''}
+function saveItem(){
+  const memberId=parseInt(g('im-member'));
+  const type=document.getElementById('im-type').value;
+  const name=g('im-name');
+  let extra={};
+  if(type==='deposit'){
+    extra={bank:g('d-bank'),branch:g('d-branch'),kind:g('d-kind'),number:g('d-num'),amount:g('d-amount')};
+    if(!extra.bank&&!extra.amount){alert('銀行名または残高を入力してください');return}
+  }else if(type==='investment'){
+    extra={company:g('inv-co'),product:g('inv-prod'),amount:g('inv-amount')};
+  }else if(type==='insurance'){
+    extra={company:g('ins-co'),product:g('ins-prod'),number:g('ins-num'),kind:document.getElementById('ins-kind').value,
+      amount:g('ins-amount'),cycle:document.getElementById('ins-cycle').value,
+      due:g('ins-due'),maturity:g('ins-maturity'),note:g('ins-note')};
+    if(!extra.company&&!extra.product){alert('保険会社または商品名を入力してください');return}
+  }else if(type==='loan'){
+    extra={company:g('ln-co'),kind:document.getElementById('ln-kind').value,
+      amount:g('ln-amount'),balance:g('ln-balance'),rate:g('ln-rate'),due:g('ln-due'),end:g('ln-end')};
+  }else if(type==='tax'){
+    extra={kind:document.getElementById('tx-kind').value,period:g('tx-period'),
+      amount:g('tx-amount'),due:g('tx-due'),note:g('tx-note')};
+    if(!extra.amount){alert('納付額を入力してください');return}
+  }
+  S.items.push({id:S.nI++,memberId,type,name,extra});
+  sv();renderAll();CM('imod');
+}
+function delItem(id){
+  if(!confirm('このアイテムを削除しますか？'))return;
+  S.items=S.items.filter(i=>i.id!==id);sv();renderAll();
+}
+
+function bCP(){
+  document.getElementById('cpick').innerHTML=COLORS.map(c=>
+    `<div class="copt ${c===selCol?'sel':''}" style="background:${c}" onclick="pc('${c}')"></div>`).join('');
+}
+function pc(c){selCol=c;bCP()}
+function openMM(id){
+  editMId=id||null;
+  const m=id?mb(id):null;
+  selCol=m?m.color:COLORS[S.members.length%COLORS.length];
+  document.getElementById('mm-ttl').textContent=m?'✏️ メンバーを編集':'👤 メンバーを追加';
+  document.getElementById('mm-n').value=m?m.name:'';
+  document.getElementById('mm-del-info').style.display=m?'block':'none';
+  document.getElementById('mm-act').innerHTML=m
+    ?`<button class="btn-d" onclick="delMember(${m.id})">🗑️ 削除</button><button class="btn-c" onclick="CM('mmod')">キャンセル</button><button class="btn-s" onclick="saveMember()">💾 保存</button>`
+    :`<button class="btn-c" onclick="CM('mmod')">キャンセル</button><button class="btn-s" onclick="saveMember()">✨ 追加</button>`;
+  bCP();document.getElementById('mmod').style.display='flex';
+}
+function saveMember(){
+  const name=document.getElementById('mm-n').value.trim();
+  if(!name){alert('名前を入力してください');return}
+  if(editMId){const m=mb(editMId);if(m){m.name=name;m.color=selCol}}
+  else S.members.push({id:S.nM++,name,color:selCol});
+  sv();renderAll();CM('mmod');
+}
+function delMember(id){
+  if(!confirm('このメンバーとすべてのアイテムを削除しますか？'))return;
+  S.members=S.members.filter(m=>m.id!==id);
+  S.items=S.items.filter(i=>i.memberId!==id);
+  if(aM===id)aM='all';
+  sv();renderAll();CM('mmod');
+}
+function CM(id){document.getElementById(id).style.display='none'}
+
+ld();
+if(S.members.length===0){
+  S.members=[
+    {id:1,name:'お父さん',color:'#3a86ff'},
+    {id:2,name:'お母さん',color:'#ff6bae'},
+    {id:3,name:'長男',    color:'#00c48c'},
+    {id:4,name:'長女',    color:'#ff8c42'},
+    {id:5,name:'祖母',    color:'#9b5de5'},
+  ];S.nM=6;
+  const t=new Date();
+  function dl(n){const d=new Date(t);d.setDate(d.getDate()+n);return d.toISOString().split('T')[0]}
+  S.items=[
+    {id:1, memberId:1,type:'deposit',   name:'メイン口座',extra:{bank:'三菱UFJ銀行',branch:'渋谷支店',kind:'普通',number:'1234567',amount:'1850000'}},
+    {id:2, memberId:1,type:'deposit',   name:'貯蓄用',    extra:{bank:'住信SBIネット銀行',branch:'本店',kind:'普通',number:'9876543',amount:'500000'}},
+    {id:3, memberId:1,type:'investment',name:'',          extra:{company:'SBI証券 / NISA',product:'eMAXIS Slim 全世界株式',amount:'1200000'}},
+    {id:4, memberId:1,type:'loan',      name:'',          extra:{company:'三井住友銀行',kind:'住宅',amount:'125000',balance:'24500000',rate:'0.475',due:dl(5),end:'2045-03-31'}},
+    {id:5, memberId:2,type:'deposit',   name:'家事費口座',extra:{bank:'楽天銀行',branch:'本店',kind:'普通',number:'5551234',amount:'420000'}},
+    {id:6, memberId:2,type:'insurance', name:'',          extra:{company:'住友生命',product:'1UP（ワンアップ）',number:'AB-1234567',kind:'生命',amount:'18000',cycle:'月払い',due:dl(12),maturity:'2045-03-01',note:'死亡保障3000万、入院日額5000円'}},
+    {id:7, memberId:2,type:'insurance', name:'',          extra:{company:'東京海上日動',product:'トータルアシスト自動車保険',number:'CD-7654321',kind:'自動車',amount:'58000',cycle:'年払い',due:dl(44),maturity:'2025-09-01',note:'車両保険付き'}},
+    {id:8, memberId:3,type:'deposit',   name:'お小遣い',  extra:{bank:'ゆうちょ銀行',branch:'東京貯金事務センター',kind:'普通',number:'00120-8-999999',amount:'150000'}},
+    {id:9, memberId:4,type:'investment',name:'',          extra:{company:'楽天証券 / iDeCo',product:'楽天・全米株式インデックス',amount:'320000'}},
+    {id:10,memberId:5,type:'deposit',   name:'老後資金',  extra:{bank:'三井住友銀行',branch:'新宿支店',kind:'定期',number:'1112223',amount:'2100000'}},
+    {id:11,memberId:1,type:'tax',       name:'',          extra:{kind:'固定資産税',period:'第2期',amount:'75000',due:dl(20),note:'○○市 土地・建物'}},
+    {id:12,memberId:1,type:'tax',       name:'',          extra:{kind:'自動車税',period:'一括',amount:'45000',due:dl(38),note:'トヨタ ハリアー'}},
+  ];S.nI=13;sv();
+}
+renderAll();
+</script>
+</body>
+</html>
